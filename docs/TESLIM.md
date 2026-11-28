@@ -16,15 +16,9 @@ Kaynak: [Dev3pack SSS](https://hack.dev3pack.xyz/faq), 28 Kasım 2026’da okund
 | Değerlendirme | İki aşama, ürün ve teknik ölçütler. İlk 100’de kod incelemesi ve canlı demo doğrulaması. Sinyaller: uygunluk, ürün netliği, etki, demo kalitesi, deployment, depo kalitesi, Solana derinliği. | Canlı adres ve depo önemli |
 | AI araçları | Serbest. Projeyi anlamanız ve anlatabilmeniz gerekiyor. | — |
 
-## Memo programı ve “contract address” alanı
+## Program adresi
 
-SSS, Devnet program adreslerinin kabul edildiğini söylüyor. Kendi yayımladığınız bir program şartı olup olmadığı veya hazır bir programın (SPL Memo) adresinin bu alana yazılıp yazılamayacağı açık değil. Bu doğrulanana kadar özel Anchor programı eklenmedi.
-
-Organizatöre (SSS’deki Telegram grubu) gönderilebilecek soru:
-
-> Projemiz rapor özetlerini Solana Devnet’te mevcut SPL Memo programıyla (MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr) kaydediyor; formdaki “contract address” alanına bu program adresini mi yoksa örnek bir Devnet işlem imzasını mı yazmalıyız, kendi yayımladığımız bir program şart mı?
-
-Yanıt gelene kadar forma yazılabilecek en dürüst değer: Memo program adresi ve açıklamada örnek işlem bağlantısı.
+Kendi programımız `firsat-registry` Devnet'e yüklendi: `8oDgCoUSnq4Uw7mJUFZowR2eiVbAYHYiVG6vAryC7ZmC`. Kaynak kodu `programs/firsat-registry`. Uygulama aynı işlemde SPL Memo ve bu programın `Seal` talimatını gönderiyor. Organizatöre sorulacak soru artık gerekmiyor.
 
 ## Form alanları
 
@@ -36,7 +30,7 @@ Yanıt gelene kadar forma yazılabilecek en dürüst değer: Memo program adresi
 
 **Kategori:** Solana (ana kategori)
 
-**Contract address:** `MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr` (SPL Memo, Devnet). Organizatör yanıtına göre güncelleyin.
+**Contract address:** `8oDgCoUSnq4Uw7mJUFZowR2eiVbAYHYiVG6vAryC7ZmC` (firsat-registry, Devnet)
 
 **Hub:** Sizin kayıtlı olduğunuz yerel istasyon veya “online”. Bu bilgi bende yok.
 

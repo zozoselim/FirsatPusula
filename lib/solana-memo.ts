@@ -1,6 +1,20 @@
 import { z } from "zod";
 
 export const memoProgram = "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr";
+// FırsatPusula report registry (programs/firsat-registry), deployed on Devnet.
+export const registryProgram = "8oDgCoUSnq4Uw7mJUFZowR2eiVbAYHYiVG6vAryC7ZmC";
+export const registrySeed = "report";
+export const registryRecordLength = 106;
+
+export function uuidBytes(id: string) {
+  const hex = id.replace(/-/g, "");
+  if (!/^[a-f0-9]{32}$/i.test(hex)) throw new Error("Invalid report ID");
+  return Uint8Array.from(hex.match(/../g)!.map((byte) => parseInt(byte, 16)));
+}
+
+export function hexBytes(value: string) {
+  return Uint8Array.from(value.match(/../g)!.map((byte) => parseInt(byte, 16)));
+}
 export const reportIdentity = z.object({ id: z.uuid(), schemaVersion: z.literal(1) });
 export const memoSchema = z.strictObject({ v: z.literal(1), id: z.uuid(), sha256: z.string().regex(/^[a-f0-9]{64}$/) });
 const base58Alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";

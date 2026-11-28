@@ -39,8 +39,9 @@ export function MemoActions({ report, proof, restored, storedSignature }: {
         signature: id, id: identity.data.id, v: identity.data.schemaVersion, sha256: await reportHash(target),
       }),
     });
-    const result = await response.json() as { verdict?: string; error?: string };
-    setStatus(result.verdict === "verified" ? "Devnet kaydı raporun SHA-256 özetiyle eşleşiyor."
+    const result = await response.json() as { verdict?: string; error?: string; registry?: string | null };
+    setStatus(result.verdict === "verified" ? "Devnet kaydı raporun SHA-256 özetiyle eşleşiyor." +
+        (result.registry ? " FırsatPusula kayıt programındaki değiştirilemez kayıt hesabı da doğrulandı." : "")
       : result.verdict === "mismatch" ? "Bu işlem raporun kimliği veya SHA-256 özetiyle eşleşmiyor."
       : result.verdict === "pending" ? "İşlem henüz Devnet’ten okunamıyor. Biraz sonra tekrar kontrol edin."
       : result.error ?? "Devnet kaydı kontrol edilemedi.");
@@ -124,7 +125,7 @@ export function MemoActions({ report, proof, restored, storedSignature }: {
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
-      setStatus(message.startsWith("Phantom") || message.startsWith("Cüzdan işlemi") ? message
+      setStatus(message.startsWith("Phantom") || message.startsWith("Cüzdan işlemi") || message.startsWith("Bu rapor Devnet") ? message
         : "İşlem gönderilemedi. Cüzdan onayını, Devnet bakiyesini ve RPC erişimini kontrol edin.");
     } finally {
       setPending(false);

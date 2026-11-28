@@ -13,8 +13,8 @@ require.extensions[".ts"] = (module, filename) => {
 const { scanListing } = require("../lib/page-scan");
 const { officialDomains } = require("../lib/official-domains");
 const { canonicalReportJson, reportHash } = require("../lib/report-json");
-const { checkMemoTransaction } = require("../lib/verify-memo");
-const { memoProgram } = require("../lib/solana-memo");
+const { checkMemoTransaction, checkRegistryRecord } = require("../lib/verify-memo");
+const { memoProgram, registryProgram } = require("../lib/solana-memo");
 const { reportProof, hasReportProof, ownerFrom } = require("../lib/report-storage");
 
 const publisher = officialDomains.find(({ publisher }) => publisher === "Türk Eğitim Vakfı");
@@ -117,6 +117,29 @@ async function main() {
   assert.equal(checkMemoTransaction(wrongProgram, { ...payload, signature }).verdict, "mismatch");
   assert.equal(checkMemoTransaction({ ...transaction, meta: { err: "synthetic failure" } }, { ...payload, signature }).verdict, "mismatch");
   assert.equal(checkMemoTransaction(null, { ...payload, signature }).verdict, "pending");
+
+  // Registry program: the transaction must point at one record account, and that record must match.
+  const sealed = structuredClone(transaction);
+  sealed.transaction.message.instructions.push({ programId: registryProgram, accounts: ["test-wallet", "record-pda", "11111111111111111111111111111111"] });
+  assert.equal(checkMemoTransaction(sealed, { ...payload, signature }).registry, "record-pda");
+  const otherPayer = structuredClone(sealed);
+  otherPayer.transaction.message.instructions[1].accounts[0] = "someone-else";
+  assert.equal(checkMemoTransaction(otherPayer, { ...payload, signature }).verdict, "mismatch");
+  const hex = (value) => Uint8Array.from(value.match(/../g).map((byte) => parseInt(byte, 16)));
+  const wallet = new Uint8Array(32).fill(5);
+  const record = new Uint8Array(106);
+  record.set(new TextEncoder().encode("FPSEAL01"), 0);
+  record[8] = 1;
+  record.set(hex(sample.id.replace(/-/g, "")), 10);
+  record.set(hex(digest), 26);
+  record.set(wallet, 58);
+  const base58 = (bytes) => Buffer.from(bytes).toString("hex");
+  const walletId = base58(wallet);
+  const input = { ...payload, signature };
+  assert.equal(checkRegistryRecord(record, registryProgram, input, walletId, base58), true);
+  assert.equal(checkRegistryRecord(record, registryProgram, { ...input, sha256: wrongHash }, walletId, base58), false);
+  assert.equal(checkRegistryRecord(record, "different-owner", input, walletId, base58), false);
+  assert.equal(checkRegistryRecord(record, registryProgram, input, "other-wallet", base58), false);
 
   process.env.SUPABASE_URL = "http://127.0.0.1:54321";
   process.env.SUPABASE_SERVICE_ROLE_KEY = "synthetic-key-for-local-evaluation";

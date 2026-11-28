@@ -9,8 +9,8 @@
 | Repository | https://github.com/zozoselim/FirsatPusula |
 | Live demo | Not deployed yet. Run locally with the commands below. Deployment guide: [docs/DEPLOY.md](docs/DEPLOY.md) |
 | Demo video | Not published yet |
-| Solana program used | SPL Memo `MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr` (Devnet). No custom program, see [Solana integration](#solana-integration) |
-| Example Devnet transaction | [51Ta5Pcp…RJAgrw on Solana Explorer](https://explorer.solana.com/tx/51Ta5PcpqJfgJXBHG2W6AYwssxx6CU74PeuXQQ7xyaT4YX42wcnK84PyYHCbCVKet9anxUNmNUJihTghQ6RJAgrw?cluster=devnet) |
+| Program ID (Devnet) | `8oDgCoUSnq4Uw7mJUFZowR2eiVbAYHYiVG6vAryC7ZmC` · [Explorer](https://explorer.solana.com/address/8oDgCoUSnq4Uw7mJUFZowR2eiVbAYHYiVG6vAryC7ZmC?cluster=devnet) · source in [programs/firsat-registry](programs/firsat-registry) |
+| Example Devnet transactions | Registry seal: [ycKmQLYm…PeXtPc](https://explorer.solana.com/tx/ycKmQLYmC217R9FEkVZrXs6994rrStNtWbKw2CwWb9JVqt2h2WufryRhymqZET4Lt14MBf4yKbaXGJQfmPeXtPc?cluster=devnet) · Earlier Memo-only seal: [51Ta5Pcp…RJAgrw](https://explorer.solana.com/tx/51Ta5PcpqJfgJXBHG2W6AYwssxx6CU74PeuXQQ7xyaT4YX42wcnK84PyYHCbCVKet9anxUNmNUJihTghQ6RJAgrw?cluster=devnet) |
 | Language of the app | Turkish UI (target users are students in Türkiye). Code, README and submission are in English. |
 
 ## Problem
@@ -42,9 +42,9 @@ flowchart LR
   O --> P[Field-by-field comparison<br/>quotes and positions]
   P -->|report JSON| U
   U -->|canonical JSON SHA-256| W[Phantom wallet]
-  W -->|signed Memo tx| SOL[(Solana Devnet<br/>SPL Memo)]
+  W -->|signed tx: Memo + Seal| SOL[(Solana Devnet<br/>firsat-registry program<br/>+ SPL Memo)]
   U -->|signature + hash| V[/api/verify-memo/]
-  V -->|getTransaction| SOL
+  V -->|getTransaction + getAccountInfo| SOL
   U <-->|auth, saved, profile| SB[(Supabase<br/>Auth + Postgres RLS)]
 ```
 
@@ -56,16 +56,30 @@ flowchart LR
 
 ## Why Solana
 
-A verification report is only useful later if nobody, including us, can quietly edit it. The student writes the report hash to a public ledger with their own wallet, so the proof does not depend on our server or database. Solana makes this cheap and fast enough for a student to do per report (the example transaction's fee was 0.000005 SOL), and the Memo program lets us store only a tiny, non-personal payload.
+A verification report is only useful later if nobody, including us, can quietly edit it. The student writes the report hash to a public ledger with their own wallet, so the proof does not depend on our server or database. Solana makes this cheap and fast enough for a student to do per report (the example transaction's fee was 0.000005 SOL), and a program-derived account lets us keep exactly one immutable record per report with a tiny, non-personal payload.
 
 ## Solana integration
 
-- **Program:** existing SPL Memo program `MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr` on Devnet. We did not write or deploy a custom on-chain program.
-- **Payload:** `{"v":1,"id":"<random report UUID>","sha256":"<hash of canonical report JSON>"}`. No URL, quote, name or e-mail is written on-chain.
-- **Sending** (`lib/devnet-memo.ts`, `app/memo-actions.tsx`): the app builds a legacy transaction with a compute unit limit, a compute unit price of 0 and the Memo instruction, asks Phantom to sign it, compares the signed message with the one it built and aborts if the wallet changed anything, then submits it to `https://api.devnet.solana.com` and waits for confirmation.
-- **Verifying** (`lib/verify-memo.ts`, `app/api/verify-memo/route.ts`): the server calls `getTransaction` (jsonParsed) and requires a successful transaction, exactly one Memo instruction, a strict payload schema and the same report ID, version and hash. It returns the signer and block time. Changing any field of the downloaded JSON changes the hash and gives a mismatch.
-- **What it proves:** the report bytes have not changed since sealing. It does not prove that a listing is genuine or that our comparison is correct.
-- **Real example:** report `812c0a60-5330-4c96-b8b0-1de2eafc0165` (TÜBİTAK 2205 Undergraduate Scholarship), [transaction on Explorer](https://explorer.solana.com/tx/51Ta5PcpqJfgJXBHG2W6AYwssxx6CU74PeuXQQ7xyaT4YX42wcnK84PyYHCbCVKet9anxUNmNUJihTghQ6RJAgrw?cluster=devnet), signed with Phantom on 28 Nov 2026 11:47:06 UTC. `/api/verify-memo` returns `verified` for the original hash and `mismatch` when one character of the hash or the report ID is changed.
+### On-chain program: `firsat-registry`
+
+- **Program ID (Devnet):** `8oDgCoUSnq4Uw7mJUFZowR2eiVbAYHYiVG6vAryC7ZmC`, a native Rust program (`solana-program` 2.2). Source: [programs/firsat-registry/src/lib.rs](programs/firsat-registry/src/lib.rs).
+- **Instruction `Seal`** (51 bytes: tag, schema version, PDA bump, 16-byte report UUID, 32-byte SHA-256). Accounts: the student's wallet (signer, pays rent), the record PDA and the System Program.
+- **Record PDA:** seeds `["report", report_uuid]`. The program checks the signer, the System Program and the PDA address, then creates a 106-byte account owned by the program: magic `FPSEAL01`, version, bump, report ID, SHA-256, signer, slot and Unix time.
+- **Immutable, first seal wins:** if the record already exists the instruction fails, so nobody, including the original signer, can overwrite a sealed hash. A Memo alone cannot guarantee this, because several conflicting Memos can name the same report ID.
+- **Unit tests:** `cargo test` in `programs/firsat-registry` checks instruction parsing and the record layout.
+
+### How the app uses it
+
+- **Sending** (`lib/devnet-memo.ts`, `app/memo-actions.tsx`): the app derives the record PDA, refuses if it already exists, then builds one legacy transaction with a compute unit limit, a compute unit price of 0, an SPL Memo instruction (`MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr`, human-readable `{"v":1,"id":...,"sha256":...}` in Explorer) and the `Seal` instruction. Phantom signs it; the app compares the signed message with the one it built and aborts if the wallet changed anything, then submits it to `https://api.devnet.solana.com`.
+- **Verifying** (`lib/verify-memo.ts`, `app/api/verify-memo/route.ts`): the server calls `getTransaction` (jsonParsed) and requires a successful transaction, exactly one Memo with a strict schema and the same report ID, version and hash. If the transaction contains a `Seal`, it also reads the record with `getAccountInfo` and requires the program as owner and the same version, report ID, hash and signer. Changing any field of the downloaded JSON changes the hash and gives a mismatch.
+- **On-chain payload:** only the schema version, a random report UUID and a SHA-256. No URL, quote, name or e-mail is written on-chain.
+- **What it proves:** the report bytes have not changed since sealing, and who sealed them when. It does not prove that a listing is genuine or that our comparison is correct.
+
+### Real Devnet examples
+
+- Program deployment: [3Gn8S48R…7mAdGr](https://explorer.solana.com/tx/3Gn8S48R6dLDskSU3w4xNnWfd6D7Mq73u9ZrUnBFGZqJzDwf3vtW7dKzpeWHFngevyohugsmqTzLM6mEVw7mAdGr?cluster=devnet) (28 Nov 2026, slot 527265624, 66,136-byte program).
+- Registry seal: report `2202a2f6-6a19-4a19-9836-789eaeefb465` (TÜBİTAK 2209-B), SHA-256 `a1d32b490b47885c21e6460d2d698fd16f82918a7cfe179b313bee6fe523b09e`, [transaction](https://explorer.solana.com/tx/ycKmQLYmC217R9FEkVZrXs6994rrStNtWbKw2CwWb9JVqt2h2WufryRhymqZET4Lt14MBf4yKbaXGJQfmPeXtPc?cluster=devnet) and [record account `9aSJrpiQ…SBiSj`](https://explorer.solana.com/address/9aSJrpiQvihbyjRgivMWyiE6vbGhQir9PVvhAqWkBiSj?cluster=devnet), sealed on 28 Nov 2026 15:01:33 UTC. This seal was sent by a test script with the deploy keypair (not Phantom) using the same instructions the app builds. A second seal for the same report was rejected on-chain with `Report already sealed`. `/api/verify-memo` returned `verified` with the record address for the original report and `mismatch` for a copy whose deadline field was edited.
+- Earlier Memo-only seal (before the program was deployed): report `812c0a60-5330-4c96-b8b0-1de2eafc0165` (TÜBİTAK 2205 Undergraduate Scholarship), [transaction on Explorer](https://explorer.solana.com/tx/51Ta5PcpqJfgJXBHG2W6AYwssxx6CU74PeuXQQ7xyaT4YX42wcnK84PyYHCbCVKet9anxUNmNUJihTghQ6RJAgrw?cluster=devnet), signed with Phantom on 28 Nov 2026 11:47:06 UTC. It still verifies; `/api/verify-memo` returns `mismatch` when one character of the hash or the report ID is changed.
 
 ## Fixed data, demo content and limits
 
@@ -81,7 +95,7 @@ To be transparent about what is not computed live:
 
 ## Tech stack
 
-Next.js 16 (App Router) · React 19 · TypeScript · Zod · Cheerio · @solana/web3.js · Phantom · SPL Memo · Supabase (Auth, Postgres with row-level security) · optional SearXNG (web search), Ollama or OpenAI (structured outputs).
+Next.js 16 (App Router) · React 19 · TypeScript · Zod · Cheerio · Rust (native Solana program) · @solana/web3.js · Phantom · SPL Memo · Supabase (Auth, Postgres with row-level security) · optional SearXNG (web search), Ollama or OpenAI (structured outputs).
 
 ## Run locally (Windows PowerShell)
 
@@ -119,6 +133,15 @@ npm run evaluate
 npm run build
 ```
 
+On-chain program (Linux, WSL or Docker with the [Solana CLI](https://docs.anza.xyz/cli/install)):
+
+```bash
+cd programs/firsat-registry
+cargo test
+cargo build-sbf
+solana program deploy target/deploy/firsat_registry.so --program-id <program-keypair.json> --url devnet
+```
+
 Detailed Turkish setup notes: [docs/README.tr.md](docs/README.tr.md). Demo script and measurements: [docs/DEMO.md](docs/DEMO.md).
 
 ## Project structure
@@ -132,6 +155,7 @@ app/api/saved        Saved listings (Supabase)
 app/api/profil/foto  Profile photo upload and download (Supabase)
 lib/                 Fetching, extraction, comparison, report, Solana and account logic
 supabase/migrations  Tables and row-level security policies
+programs/firsat-registry  On-chain Solana program (Rust)
 scripts/evaluate.cjs Synthetic evaluation and integrity checks
 docs/                Demo script, deployment, submission notes, screenshots
 ```
@@ -144,7 +168,7 @@ The Dev3pack Global Hackathon ran 27–29 November 2026. The research and MVP pl
 
 - Deadline reminders three days before a saved listing's verified deadline (needs a scheduled job and an e-mail provider).
 - More registered organizers, verified from each organizer's own channels.
-- A custom Solana program that keeps a per-student index of sealed report hashes, if the single-Memo approach proves too limited.
+- A per-student index of sealed reports in the registry program, and closing records the student no longer needs.
 - Hosted deployment for judges and a pilot with a university career center.
 
 ## Team

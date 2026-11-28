@@ -43,6 +43,12 @@
 - Arayüzde de “Devnet kaydı raporun SHA-256 özetiyle eşleşiyor” mesajı görüldü.
 - Eksik: Bu raporun JSON dosyası indirilmedi, bu yüzden dosya üzerinden “orijinal eşleşir, değiştirilmiş kopya eşleşmez” gösterimi henüz yapılmadı. Rapor açık sekmede duruyorsa **JSON indir** ile alın. Sekme kapandıysa yeni bir rapor için yeni kayıt gerekir.
 
+## Kayıt programı (firsat-registry)
+
+- Program ID: `8oDgCoUSnq4Uw7mJUFZowR2eiVbAYHYiVG6vAryC7ZmC` ([Explorer](https://explorer.solana.com/address/8oDgCoUSnq4Uw7mJUFZowR2eiVbAYHYiVG6vAryC7ZmC?cluster=devnet)).
+- Test mühürü (betikle, yükleme anahtarıyla, Phantom değil): 2209-B raporu, [işlem](https://explorer.solana.com/tx/ycKmQLYmC217R9FEkVZrXs6994rrStNtWbKw2CwWb9JVqt2h2WufryRhymqZET4Lt14MBf4yKbaXGJQfmPeXtPc?cluster=devnet), kayıt hesabı `9aSJrpiQvihbyjRgivMWyiE6vbGhQir9PVvhAqWkBiSj`. Aynı raporu ikinci kez mühürleme “Report already sealed” ile reddedildi. Doğrulama orijinalde `verified`, tarihi değiştirilmiş kopyada `mismatch` verdi.
+- Demoda Phantom ile yeni bir rapor mühürleyin. Explorer'da işlem içinde Memo ve “Unknown program 8oDg…” talimatı görünür; kayıt hesabının verisi raporun özetini taşır.
+
 ## Demo öncesi kontrol listesi
 
 PowerShell’de proje klasöründe sırayla çalıştır. Docker Desktop açık olmalı.

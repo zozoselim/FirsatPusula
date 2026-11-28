@@ -6,3 +6,6 @@ next-env.d.ts
 !.env.example
 supabase/.temp/
 supabase/.branches/
+programs/*/target/
+programs/*/Cargo.lock.bak
+*-keypair.json
