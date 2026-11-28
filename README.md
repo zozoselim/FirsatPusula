@@ -1,135 +1,152 @@
 # FırsatPusula
 
-Dev3pack için burs ve staj ilanı kontrolü. Uygulama bir ilan URL’sini okur, metinde gösterilebilen alanları çıkarır ve aynı program ile döneme ilişkin resmî kaynakları alan alan karşılaştırır. Kaynaklar erişim zamanı ve birebir alıntıyla gösterilir. Ücret isteği ve aciliyet, dikkat uyarıları olarak sunulur.
+**FırsatPusula helps students check scholarship and internship listings against the organizer's official pages, field by field with quoted evidence, before they apply.** The student can then seal the report's SHA-256 hash on Solana Devnet with their own wallet, so anyone can later prove the report was not changed.
 
-## Çalıştırma
+![FırsatPusula banner](docs/gorseller/FirsatPusula-afis-3x1.png)
 
-Node.js 22 veya üzeri gerekir. Bu dizinde PowerShell ile şu komutları çalıştırın.
+| | |
+| --- | --- |
+| Repository | https://github.com/zozoselim/FirsatPusula |
+| Live demo | Not deployed yet. Run locally with the commands below. Deployment guide: [docs/DEPLOY.md](docs/DEPLOY.md) |
+| Demo video | Not published yet |
+| Solana program used | SPL Memo `MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr` (Devnet). No custom program, see [Solana integration](#solana-integration) |
+| Example Devnet transaction | [51Ta5Pcp…RJAgrw on Solana Explorer](https://explorer.solana.com/tx/51Ta5PcpqJfgJXBHG2W6AYwssxx6CU74PeuXQQ7xyaT4YX42wcnK84PyYHCbCVKet9anxUNmNUJihTghQ6RJAgrw?cluster=devnet) |
+| Language of the app | Turkish UI (target users are students in Türkiye). Code, README and submission are in English. |
+
+## Problem
+
+A second-year university student in Türkiye finds a scholarship or internship post on Instagram, a WhatsApp group or a copy site. The post may be outdated, may give a different deadline or stipend than the organizer, or may ask for an "application fee". To check it, the student has to find the organizer's real page, find the same program and the same year, and compare every detail by hand. Most don't, and some lose time, personal data or money.
+
+## What works today
+
+- **Search by name** (for example `staj`, `TÜBİTAK bursu`, `game jam`). Results appear under the search box; each card links to its source. Irrelevant queries return no cards. "Search service unavailable" and "no results" are different messages.
+- **Paste a listing URL** and the inspection starts automatically. The server fetches the page (HTTP(S) only, DNS/IP checks against private networks on every redirect, size and time limits), then extracts six fields: organization, deadline, stipend/prize, application fee, eligibility and application path.
+- **Official-source comparison.** For organizers on a registered list of official domains, the app looks for the same program and period on the organizer's own site and labels each field: *Match*, *Conflict*, *No official source* or *Insufficient evidence*. Information read directly from an official page is labeled *Published on the official page*, not *Match*.
+- **Evidence for every field:** source link, exact quote, character position in the normalized page text and the time it was checked. If the listing and the official page describe different periods, no comparison verdict is given.
+- **Careful wording.** The app never says a listing is fake. A missing source or an expired deadline is reported as such; fee requests and urgency are shown only as caution signals. A deadline proven to have passed shows "Application period has ended".
+- **Report integrity on Solana Devnet:** download canonical JSON, show its SHA-256, sign a Memo with Phantom, open it on Explorer and verify the original or a changed copy.
+- **Accounts (optional, Supabase):** email sign-up with confirmation, login, logout, password reset and password change; saved listings (one record per listing, per account); a profile with photo, department, year, interests and followed opportunity types; search preferences (profile-based search shortcuts, hide expired listings, reduce background motion). Search and inspection never require an account.
+- **Profile match:** when an eligibility quote contains one clear class-year list (for example "2nd and 3rd year students") that includes the student's year, the report shows "Class condition matches your profile" next to the quote. It never claims overall eligibility.
+
+## How it works
+
+```mermaid
+flowchart LR
+  U[Student browser<br/>Next.js UI] -->|name search| D[/api/discover/]
+  U -->|listing URL| C[/api/check/]
+  D --> S[(SearXNG<br/>optional)]
+  D --> R[Registered official sources]
+  C --> F[Safe page fetcher<br/>SSRF, size and time limits]
+  F --> X[Field extraction<br/>rules, optional Ollama or OpenAI]
+  X --> O[Official page discovery<br/>registered domains only]
+  O --> P[Field-by-field comparison<br/>quotes and positions]
+  P -->|report JSON| U
+  U -->|canonical JSON SHA-256| W[Phantom wallet]
+  W -->|signed Memo tx| SOL[(Solana Devnet<br/>SPL Memo)]
+  U -->|signature + hash| V[/api/verify-memo/]
+  V -->|getTransaction| SOL
+  U <-->|auth, saved, profile| SB[(Supabase<br/>Auth + Postgres RLS)]
+```
+
+1. `lib/public-page.ts` fetches pages safely and normalizes their text.
+2. `lib/page-scan.ts` and `lib/check.ts` extract fields. Every value must be found inside an exact quote of the page; model answers without a matching quote are discarded.
+3. `lib/official-source.ts` and `lib/official-domains.ts` find candidate pages on the organizer's registered domain; `matchProgram` checks that program and period are the same.
+4. `lib/report-summary.ts` turns field results into the summary, expiry notice and labels.
+5. `lib/report-json.ts` builds canonical JSON (sorted keys) and its SHA-256 in the browser.
+
+## Why Solana
+
+A verification report is only useful later if nobody, including us, can quietly edit it. The student writes the report hash to a public ledger with their own wallet, so the proof does not depend on our server or database. Solana makes this cheap and fast enough for a student to do per report (the example transaction's fee was 0.000005 SOL), and the Memo program lets us store only a tiny, non-personal payload.
+
+## Solana integration
+
+- **Program:** existing SPL Memo program `MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr` on Devnet. We did not write or deploy a custom on-chain program.
+- **Payload:** `{"v":1,"id":"<random report UUID>","sha256":"<hash of canonical report JSON>"}`. No URL, quote, name or e-mail is written on-chain.
+- **Sending** (`lib/devnet-memo.ts`, `app/memo-actions.tsx`): the app builds a legacy transaction with a compute unit limit, a compute unit price of 0 and the Memo instruction, asks Phantom to sign it, compares the signed message with the one it built and aborts if the wallet changed anything, then submits it to `https://api.devnet.solana.com` and waits for confirmation.
+- **Verifying** (`lib/verify-memo.ts`, `app/api/verify-memo/route.ts`): the server calls `getTransaction` (jsonParsed) and requires a successful transaction, exactly one Memo instruction, a strict payload schema and the same report ID, version and hash. It returns the signer and block time. Changing any field of the downloaded JSON changes the hash and gives a mismatch.
+- **What it proves:** the report bytes have not changed since sealing. It does not prove that a listing is genuine or that our comparison is correct.
+- **Real example:** report `812c0a60-5330-4c96-b8b0-1de2eafc0165` (TÜBİTAK 2205 Undergraduate Scholarship), [transaction on Explorer](https://explorer.solana.com/tx/51Ta5PcpqJfgJXBHG2W6AYwssxx6CU74PeuXQQ7xyaT4YX42wcnK84PyYHCbCVKet9anxUNmNUJihTghQ6RJAgrw?cluster=devnet), signed with Phantom on 28 Nov 2026 11:47:06 UTC. `/api/verify-memo` returns `verified` for the original hash and `mismatch` when one character of the hash or the report ID is changed.
+
+## Fixed data, demo content and limits
+
+To be transparent about what is not computed live:
+
+- **Registered official domains** (`lib/official-domains.ts`): six organizers (Türk Eğitim Vakfı, TÜBİTAK, ABAD, TUSAŞ, Baykar, T3 Vakfı) with their confirmed hostnames, plus a short list of their program pages used as search starting points. Only these domains are treated as official.
+- **TÜBİTAK 2209-B** (`lib/official-program.ts`): a dedicated handler with the fixed paths of the program page and the 2026 call announcement. Both pages are still fetched live.
+- **TEV demo backup** (`docs/demo-tev-kayit.json`, `/?ornek=tev`): a saved report from an earlier live scan, labeled "Kayıtlı canlı tarama · Demo yedeği" (saved live scan, demo backup) in the UI, used if live sites are down during a demo.
+- **Synthetic example** (`lib/demo.ts`, `/incele?ornek=rehber`): a made-up scholarship used to explain the labels, clearly labeled as synthetic.
+- **Known-phishing example** (`lib/historical-risk.ts`): one documented phishing domain from a public Cloudflare incident report is recognized by name.
+- **Evaluation** (`scripts/evaluate.cjs`): 20 synthetic field cases, not real-world accuracy. Live samples are too few for an accuracy rate.
+- Pages that need JavaScript, a login or a PDF are not read; the report says so and links to the source.
+
+## Tech stack
+
+Next.js 16 (App Router) · React 19 · TypeScript · Zod · Cheerio · @solana/web3.js · Phantom · SPL Memo · Supabase (Auth, Postgres with row-level security) · optional SearXNG (web search), Ollama or OpenAI (structured outputs).
+
+## Run locally (Windows PowerShell)
+
+Requires Node.js 22+.
 
 ```powershell
 npm ci
+```
+```powershell
 npm run dev
 ```
 
-Tarayıcıdan `http://127.0.0.1:3000` adresine gidin. Üst menüdeki **Sonuçlar nasıl okunur?** bağlantısı sentetik örnek raporu açar. İlan ve kurum duyurusunun bağlantıları yerel örnek sayfalara gider. Örnek için API anahtarı gerekmez.
+Open `http://127.0.0.1:3000`. URL inspection and the TEV demo work without any keys.
 
-Tek kutuya bir kurum veya fırsat adı yazıp Enter’a basın ya da bir HTTP(S) bağlantısı yapıştırın. İsimle arama `/?q=…` adresini günceller ve kartları aynı sayfada gösterir. Kart başlığı ve yapıştırılan URL ayrıntılı `/incele` sayfasını açar. Başarıyla tamamlanan raporlar aynı tarayıcı sekmesinde yenilemeden sonra tekrar açılabilir.
-
-### Hesap ve kaydedilen ilanlar
-
-Arama ve inceleme misafirlere açıktır. **Kaydet**, ilanı hesaba bağlı listeye ekler. Aynı ilan için ikinci kayıt oluşturulmaz. **Kaydedildi** düğmesine tekrar basarak ilanı kaldırabilirsiniz. Misafirken seçilen ilan, aynı sekmede giriş tamamlandığında kaydedilir.
-
-1. Supabase projesinde Email sağlayıcısını ve e-posta doğrulamasını etkinleştirin. `supabase/migrations/202611280001_saved_opportunities.sql` ve `supabase/migrations/202611280002_profiles.sql` dosyalarını bir kez uygulayın. Yerel Supabase için `npx.cmd --yes supabase migration up` yeterlidir.
-2. `.env.local` dosyasında `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` ve kullandığınız tam site adresini `APP_ORIGIN` olarak ayarlayın. Yerelde bu adres `http://127.0.0.1:3000` olabilir. Next.js’i yeniden başlatın.
-3. Supabase Auth ayarlarında **Site URL** için aynı adresi kullanın ve **Redirect URLs** listesine `http://127.0.0.1:3000/auth/dogrula**` veya yayındaki karşılığını ekleyin. Varsayılan doğrulama ve sıfırlama e-postalarındaki bağlantıları işlemi başlattığınız tarayıcıdan açın. [Supabase parola tabanlı giriş](https://supabase.com/docs/guides/auth/passwords)
-
-Kaydedilen ilanlar hesap bazında saklanır. Açılmış rapor aynı sekmede duruyorsa yeniden kullanılabilir. **Özel raporu kaydet** ile ayrı olarak saklanmış bir rapor, erişim anahtarının bulunduğu tarayıcıdan açılır. Erişim anahtarı başka cihazlara aktarılmaz. Orada ilan yeniden incelenebilir.
-
-Docker Desktop ile yerel hesap denemesi için proje dizininde şu komutları çalıştırın.
-
-```powershell
-docker network create -o com.docker.network.bridge.host_binding_ipv4=127.0.0.1 firsatpusula-accounts
-npx.cmd --yes supabase start --network-id firsatpusula-accounts --exclude realtime,storage-api,imgproxy,studio,edge-runtime,logflare,vector,supavisor,postgres-meta
-npx.cmd --yes supabase status
-```
-
-Docker ağını bir kez oluşturun. Komutun verdiği yerel Project URL ve Publishable anahtarını yukarıdaki değişkenlere girin. Kayıt ve parola sıfırlama e-postaları gerçek adrese gönderilmez. Bağlantıları `http://127.0.0.1:54324` adresindeki Mailpit’ten açabilirsiniz. [Yerel Supabase belgeleri](https://supabase.com/docs/guides/local-development)
-
-Windows Docker Desktop, ağ ayarına rağmen yerel Supabase portlarını ağ arayüzüne açabilir. Bu kurulumu test verisiyle güvenilen bir ağda kullanın ve deneme bitince `npx.cmd --yes supabase stop` çalıştırın. Yayındaki hesaplar için ayrı bir Supabase projesi kullanın.
-
-### Profil ve ayarlar
-
-**Profil** sayfasında görünen ad, profil fotoğrafı, bölüm, sınıf, ilgi alanları ve takip edilen fırsat türleri düzenlenir. Hepsi isteğe bağlıdır. Fotoğraf tarayıcıda 512 piksele küçültülür. Sunucu dosyanın baytlarından JPEG, PNG veya WebP olduğunu ve 1 MB sınırını doğrular. Fotoğraf `profiles` tablosunda satır düzeyi güvenlikle saklanır ve yalnızca hesap sahibine `/api/profil/foto` üzerinden verilir. Projede Supabase Storage çalışmadığı için ayrı bir depolama alanı gerekmez.
-
-**Ayarlar** sayfasında mevcut parola ayrı, oturum saklamayan bir istemciyle doğrulanır ve doğrulama oturumu hemen kapatılır. Arama tercihleri:
-- *Profilime göre öneriler göster*: ana sayfada ilgi alanı ve fırsat türünden en fazla iki arama kısayolu çıkar. Arama sağlayıcısına yalnızca bu anahtar kelimeler gider.
-- *Süresi geçmiş ilanları gizle*: yalnızca son tarihi kartın kendi resmî sayfasında görülen ve geçmiş ilanlar gizlenir. Kaydedilenler etkilenmez.
-- *Arka plan hareketini azalt*: mor arka plan ışıkları durur. İşletim sisteminin hareket azaltma ayarı ayrıca uygulanır.
-
-Rapordaki uygunluk alıntısında “2. ve 3. sınıf” gibi tek ve açık bir sınıf listesi varsa ve profildeki sınıf bu listedeyse **Sınıf koşulu profilinle eşleşiyor** etiketi alıntıyla birlikte gösterilir. Belirsiz veya istisnalı ifadelerde etiket çıkmaz. Bu etiket genel başvuru uygunluğu anlamına gelmez.
-
-Sonraki iş: Kayıtlı ve son tarihi doğrulanmış ilanlar için üç gün önce e-posta hatırlatması. Bunun için zamanlanmış bir görev (ör. Supabase Cron veya Vercel Cron), bir e-posta gönderim hizmeti ve kullanıcı onay alanı gerekir. Bu altyapı kurulmadığı için ekranda hatırlatma ayarı yoktur.
-
-### Geniş web araması
-
-SearXNG uygulama genelinde bir kez yapılandırılır. Bu bilgisayarda hizmet hazır. Sonraki oturumlarda Docker Desktop’ı açıp proje klasöründe aşağıdaki komutları çalıştırın.
+Optional services (Docker Desktop):
 
 ```powershell
 docker compose -f compose.search.yaml up -d
-npm run dev
+```
+```powershell
+npx.cmd --yes supabase start --network-id firsatpusula-accounts --exclude realtime,storage-api,imgproxy,studio,edge-runtime,logflare,vector,supavisor,postgres-meta
+```
+```powershell
+npx.cmd --yes supabase migration up
 ```
 
-İlk kez başka bir bilgisayarda kurarken proje dizininde bir SearXNG hizmet sırrı üretin ve arama adresini `.env.local` dosyasına ekleyin.
+Copy `.env.example` to `.env.local` and fill only what you use: `SEARXNG_BASE_URL`, `OLLAMA_MODEL`, `OPENAI_API_KEY`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `APP_ORIGIN`. Without Supabase the account pages show a clear "not configured" message and everything else keeps working.
+
+Checks:
 
 ```powershell
-if (!(Test-Path -LiteralPath .env.searxng.local)) {
-  $key = node -p "require('node:crypto').randomBytes(32).toString('hex')"
-  Set-Content -LiteralPath .env.searxng.local -Value ("SEARXNG_SECRET=" + $key)
-}
-if (!(Test-Path -LiteralPath .env.local)) {
-  Set-Content -LiteralPath .env.local -Value "SEARXNG_BASE_URL=http://127.0.0.1:8888"
-}
+npm run evaluate
+```
+```powershell
+npm run build
 ```
 
-`.env.local` dosyası zaten varsa mevcut ayarları koruyarak `SEARXNG_BASE_URL=http://127.0.0.1:8888` satırını ekleyin veya güncelleyin. Compose yalnızca bu bilgisayardan erişilen 8888 portunu açar ve JSON çıktı ayarını içerir. Uzak bir SearXNG örneği kullanıyorsanız JSON formatını etkinleştirin ve HTTPS temel adresini yazın. [SearXNG API belgeleri](https://docs.searxng.org/dev/search_api.html)
+Detailed Turkish setup notes: [docs/README.tr.md](docs/README.tr.md). Demo script and measurements: [docs/DEMO.md](docs/DEMO.md).
 
-Aday sayfalar paralel açılır. Uygulama, fırsat türünü ve ilan ya da program bilgisini sayfa içeriğinden çıkarabildiği sonuçları gösterir. Bir fırsat dizini bulunursa ilgili ilan bağlantıları izlenir. **Canlı web araması** etiketi sağlayıcıdan keşfedilen kartları belirtir. SearXNG yoksa kayıtlı kaynaklar sınırlı arama kapsamı sağlar.
+## Project structure
 
-Yerel SearXNG ayarında Bing ve Brave’in web motorları da etkin. Motorlardan biri yanıt veremediğinde SearXNG erişebildiği motorların sonuçlarını döndürebilir. Motor ayarını değiştirdikten sonra `docker compose -f compose.search.yaml restart searxng` ile yeniden yükleyin.
+```
+app/                 Pages and route handlers (search, /incele report, profile, settings, API)
+app/api/check        Listing inspection
+app/api/discover     Name search (streamed results)
+app/api/verify-memo  Devnet Memo verification
+app/api/saved        Saved listings (Supabase)
+app/api/profil/foto  Profile photo upload and download (Supabase)
+lib/                 Fetching, extraction, comparison, report, Solana and account logic
+supabase/migrations  Tables and row-level security policies
+scripts/evaluate.cjs Synthetic evaluation and integrity checks
+docs/                Demo script, deployment, submission notes, screenshots
+```
 
-### İsteğe bağlı model
+## Built during the hackathon
 
-- Yerel AI için Ollama'yı çalıştırın, yapılandırılmış çıktı destekleyen bir model kurun ve `ollama list` çıktısındaki model adını `.env.local` içindeki `OLLAMA_MODEL` değerine yazın. Uygulama yalnızca sabit yerel `127.0.0.1:11434` adresine bağlanır. Bu seçenek OpenAI anahtarı istemez.
-- Bu bilgisayarda Docker kapsayıcısı ve `qwen2.5:1.5b` modeli hazır. Docker’ı yeniden açtığınızda `docker start firsatpusula-ollama` ile kapsayıcıyı başlatabilirsiniz. Ollama, alıntılardan ilgili alanları seçer ve karşılaştırılabilir çiftleri inceler. Rapor, modelin kurallarla aynı sonuca vardığı alan sayısını gösterir. Model kullanılamazsa kurallı rapor gösterilir.
-- Bulut AI için `OPENAI_API_KEY` kullanın. Varsayılan model `gpt-4.1-mini`. `OPENAI_MODEL` ile yapılandırılmış çıktı destekleyen başka bir model seçilebilir. `OLLAMA_MODEL` doluysa yerel sağlayıcı kullanılır.
-- Resmî kaynak araması, model ayarından bağımsız olarak SearXNG’yi kullanır. `FIRECRAWL_API_KEY` isteğe bağlı arama yedeğidir. İlandaki kayıtlı düzenleyici bağlantıları da incelenir. Ortam değişkeni ekledikten sonra sunucuyu yeniden başlatın.
+The Dev3pack Global Hackathon ran 27–29 November 2026. The research and MVP plan (`FirsatPusula_Arastirma_ve_MVP_Raporu.pdf`) was written on 27 November, and all application code was written on 27–28 November during the event. No code from an earlier project was reused. Open-source dependencies are listed in `package.json`. The logo and character artwork were provided by the team.
 
-Üretim derlemesi için `npm run build`, yerel olarak sunmak için `npm start` kullanın.
+## Roadmap
 
-## Dosyalar
+- Deadline reminders three days before a saved listing's verified deadline (needs a scheduled job and an e-mail provider).
+- More registered organizers, verified from each organizer's own channels.
+- A custom Solana program that keeps a per-student index of sealed report hashes, if the single-Memo approach proves too limited.
+- Hosted deployment for judges and a pilot with a university career center.
 
-- `app/page.tsx`, `app/globals.css`, `app/ornek/` arayüzü ve sentetik örneği sunar.
-- `app/home-search.tsx`, eski `app/sonuclar/` rotası ve `app/opportunity-cards.tsx` ana sayfadaki akışı ve kartları yönetir.
-- `app/account-actions.ts`, `app/auth/`, `lib/account.ts` ve `proxy.ts` e-posta doğrulaması ile sunucu oturumunu yönetir.
-- `app/favorites.tsx`, `app/api/saved/` ve `supabase/migrations/202611280001_saved_opportunities.sql` hesap bazlı ilan kaydetmeyi sağlar.
-- `app/api/check/route.ts`, `lib/public-page.ts` ve `lib/providers.ts` istek doğrulamasını, güvenli sayfa alımını ve sunucu tarafı API erişimini yürütür.
-- `app/api/discover/route.ts`, `lib/discovery.ts` ve `lib/discovery-provider.ts` isimle aramayı, canlı sayfa kartlarını ve isteğe bağlı SearXNG bağlantısını yürütür.
-- `lib/check.ts`, `lib/page-scan.ts`, `lib/official-source.ts`, `lib/official-domains.ts`, `lib/deadline.ts` ve `lib/report.ts` alan çıkarımını, düzenleyici kaynağının keşfini, tarih kıyasını ve rapor şemasını tanımlar.
-- `app/memo-actions.tsx`, `lib/report-json.ts`, `lib/devnet-memo.ts` ve `app/api/verify-memo/route.ts` JSON indirme, SHA-256 özeti, kullanıcı cüzdanıyla Devnet Memo kaydı ve işlem doğrulamasını sağlar.
-- `app/api/reports/`, `lib/report-storage.ts` ve `supabase/migrations/` isteğe bağlı özel saklamayı sağlar.
+## Team
 
-## Kaynak ve kanıt kapsamı
-
-- Herkese açık bir HTTP(S) bağlantısı yapıştırıldığında inceleme otomatik başlar. TÜBİTAK 2209-B program sayfası ve 2026 çağrı duyurusu paralel okunur. Uzatma açıklaması ile ilk çağrı tarihi ayrı gösterilir. Program görseli varsa kaynağıyla gösterilir. Anahtarsız genel tarama `lib/page-scan.ts` içinde çalışır.
-
-- Başlangıç listesinde Türk Eğitim Vakfı, TÜBİTAK, ABAD ve TUSAŞ var. Canlı arama sonuçlarında kayıtlı alan adı, sayfanın kuruma ait olduğunu belirtir. Alanların doğruluğu ayrı kaynak kanıtıyla değerlendirilir.
-- Uygulama en fazla iki resmî adayın metnini alır ve aynı program ile döneme ait kanıt arar. Arama özeti aday bulmaya yarar. Karşılaştırma, açılan sayfaların metnine dayanır. Web motorları erişilemezse mevcut kayıtlı program sayfalarından uygun adaylar canlı okunabilir. Program ve dönemin aynı olduğu kesinleşmezse alan sonucu belirsiz kalır. Kod, alıntı ve değerlerin normalleştirilmiş metindeki varlığını denetler. AI yanıtı doğrulanamadığında anahtarsız tarama kullanılabilir.
-- Sayfa önizlemesi sunucudan görülen HTML veya düz metinle sınırlıdır. Tarayıcıda JavaScript çalışması, üyelik veya PDF gerektiren sayfalar desteklenmez. HTTP(S) bağlantılarının her yönlendirmesinde alan adı ve DNS/IP kontrolü yapılır. En fazla üç yönlendirme, sayfa alımı başına sekiz saniye, 1,5 MB yanıt ve 24.000 karakter çıkarım sınırı uygulanır. HTML’de bulunan uygun bağlantıların temizlenmiş hedefi metne eklenir. Konumlar bu normalleştirilmiş metinde UTF-16 başlangıç ve bitiş indeksleridir.
-- Son başvuru tarihi için açık gün, ay ve yıl aranır. Saat dilimi belirsizse tarih ve saat kıyası ertelenir. SearXNG’ye kurum ve program bilgileriyle üretilen arama sorgusu gider. İsteğe bağlı OpenAI kullanılırsa okunan sayfa metni çıkarım için OpenAI’a gönderilir.
-- Bu sürüm yerel çalışmaya yöneliktir. Eşzamanlı inceleme sınırı Next.js süreci başına uygulanır. Resmî alan adı güveni kayıtlı düzenleyicilerle sınırlıdır. Başvuru yolu ve uygunluk bilgileri farklı ifadelerle verilirse anahtarsız kıyas kesin sonuç vermeyebilir.
-
-## Özel rapor saklama
-
-Mevcut Supabase projesinin SQL Editor ekranında `supabase/migrations/202611270001_private_reports.sql` dosyasını bir kez çalıştırın. Proje adresini `SUPABASE_URL`, sunucuya özel service-role anahtarını `SUPABASE_SERVICE_ROLE_KEY` olarak `.env.local` dosyasına ekleyin ve Next.js’i yeniden başlatın. Etkin yapılandırmayla açılan yeni raporlarda **Özel raporu kaydet** görünür. Raporu oluşturmak için siteye verilen URL herkese açık olmalıdır.
-
-Arayüz bu tarayıcıda rastgele bir erişim anahtarı tutar. Yer imi bağlantısındaki rapor kimliği tek başına erişim vermez. Yeniden açma, anahtarın üretildiği tarayıcı profili ve uygulama adresinde çalışır. Tarayıcı verileri silinirse JSON yedeğini kullanın. Supabase kurulmadan da rapor incelemesi ve JSON indirme kullanılabilir.
-
-## Rapor özeti ve Devnet
-
-Canlı bir raporu **JSON indir** ile kaydedin. İndirilen dosyanın SHA-256 değeri **SHA-256 göster** düğmesindeki değerle aynı olmalıdır. Örneğin PowerShell’de `Get-FileHash -Algorithm SHA256 .\firsatpusula-RAPOR-ID.json` kullanın. Dosyanın baytları üzerinde hesaplama yapılır.
-
-Devnet kaydı için Phantom masaüstü tarayıcı eklentisinde test ağını etkinleştirin ve işlem ücreti için Devnet SOL bulundurun. **Phantom ile Devnet’e kaydet** düğmesi imzayı cüzdanda ister. Uygulama imzalı işlemi sabit Devnet RPC adresine gönderir. Memo yalnızca sürüm, rastgele rapor kimliği ve SHA-256 özeti taşır. Kontrol için hem JSON dosyasını hem Explorer işlem bağlantısını saklayın. Devnet bir test ağıdır ve kayıtlar ağ sıfırlamalarından etkilenebilir.
-
-**Devnet bütünlüğünü kontrol et** bölümüne işlem imzasını girin. Açık raporu veya seçilen bir JSON dosyasını kontrol edebilirsiniz. Sunucu Devnet’ten başarılı işlemi, Memo programını, rapor kimliğini, şema sürümünü ve özeti doğrular. Özel olarak saklanmış bir raporun doğrulanmış imzası da saklanır. Mühür raporun oluşturulduktan sonra değişip değişmediğini kontrol etmeye yarar.
-
-## Hackathon kapsamı
-
-Dev3pack Global Hackathon 27–29 Kasım 2026 tarihlerinde yapıldı. Araştırma ve MVP raporu (`FirsatPusula_Arastirma_ve_MVP_Raporu.pdf`) 27 Kasım’da hazırlandı. Uygulama kodunun tamamı (arama, ilan inceleme, kaynak karşılaştırması, hesaplar, JSON özeti ve Devnet Memo kaydı) etkinlik süresince, 27–28 Kasım’da yazıldı. Daha önceki bir projeden kod alınmadı. Kullanılan açık kaynak paketler `package.json` içinde listelidir. Logo ve karakter görselleri ekip tarafından sağlandı. Yayına alma adımları [docs/DEPLOY.md](docs/DEPLOY.md), teslim bilgileri [docs/TESLIM.md](docs/TESLIM.md) dosyasındadır.
-
-Örnek gerçek Devnet kaydı: [Explorer](https://explorer.solana.com/tx/51Ta5PcpqJfgJXBHG2W6AYwssxx6CU74PeuXQQ7xyaT4YX42wcnK84PyYHCbCVKet9anxUNmNUJihTghQ6RJAgrw?cluster=devnet).
-
-## Demo ve değerlendirme
-
-90 saniyelik akış ve ölçümler [docs/DEMO.md](docs/DEMO.md) dosyasında. `npm run evaluate` 20 sentetik alan vakasını, kanonik JSON bütünlüğünü, Memo doğrulamasını ve özel rapor yetki kontrollerini tekrar çalıştırır. Canlı arama veya kurum sitesi kesintisinde tarayıcıdan `http://127.0.0.1:3000/?ornek=tev` adresini açın. Arayüz, önceden alınan TEV raporunu **Kayıtlı canlı tarama · Demo yedeği** olarak etiketler.
-
-Teknik başvurular için [Next.js Route Handlers](https://nextjs.org/docs/app/getting-started/route-handlers), [OpenAI Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs), [Firecrawl Search](https://docs.firecrawl.dev/api-reference/endpoint/search) ve [Solana Memo](https://www.solana-program.com/docs/memo).
+_Add team member names and roles here before submission._
