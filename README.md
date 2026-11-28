@@ -7,7 +7,7 @@
 | | |
 | --- | --- |
 | Repository | https://github.com/zozoselim/FirsatPusula |
-| Live demo | Not deployed yet. Run locally with the commands below. Deployment guide: [docs/DEPLOY.md](docs/DEPLOY.md) |
+| Live demo | https://firsat-pusula.vercel.app (no login needed; try [the TEV demo backup](https://firsat-pusula.vercel.app/?ornek=tev) or paste a listing URL). Accounts, wide web search and the local model run only in the local setup, see [docs/DEPLOY.md](docs/DEPLOY.md) |
 | Demo video | Not published yet |
 | Program ID (Devnet) | `8oDgCoUSnq4Uw7mJUFZowR2eiVbAYHYiVG6vAryC7ZmC` · [Explorer](https://explorer.solana.com/address/8oDgCoUSnq4Uw7mJUFZowR2eiVbAYHYiVG6vAryC7ZmC?cluster=devnet) · source in [programs/firsat-registry](programs/firsat-registry) |
 | Example Devnet transactions | Phantom seal through the app: [2oZXQiiR…tko8n5o](https://explorer.solana.com/tx/2oZXQiiRjQVTZvRtmfkzmH556fYDaho3hcgR4UB1WuNrDvSxZrNbniNCnS1Gii5PteRVSUboDrMNPMYHHtko8n5o?cluster=devnet) · Script test seal: [ycKmQLYm…PeXtPc](https://explorer.solana.com/tx/ycKmQLYmC217R9FEkVZrXs6994rrStNtWbKw2CwWb9JVqt2h2WufryRhymqZET4Lt14MBf4yKbaXGJQfmPeXtPc?cluster=devnet) · Earlier Memo-only seal: [51Ta5Pcp…RJAgrw](https://explorer.solana.com/tx/51Ta5PcpqJfgJXBHG2W6AYwssxx6CU74PeuXQQ7xyaT4YX42wcnK84PyYHCbCVKet9anxUNmNUJihTghQ6RJAgrw?cluster=devnet) |
