@@ -1,0 +1,17 @@
+{
+  "project_id": "firsatpusula",
+  "api": { "enabled": true, "port": 54321 },
+  "db": { "major_version": 17 },
+  "realtime": { "enabled": false },
+  "storage": { "enabled": false },
+  "studio": { "enabled": false },
+  "edge_runtime": { "enabled": false },
+  "analytics": { "enabled": false },
+  "auth": {
+    "enabled": true,
+    "site_url": "http://127.0.0.1:3000",
+    "additional_redirect_urls": ["http://127.0.0.1:3000/auth/dogrula**"],
+    "email": { "enable_confirmations": true }
+  },
+  "local_smtp": { "enabled": true, "port": 54324 }
+}

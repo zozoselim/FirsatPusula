@@ -1,0 +1,234 @@
+{
+  "schemaVersion": 1,
+  "id": "7622a2bf-7a05-4c75-b28e-c7003c09463b",
+  "checkedAt": "2026-11-27T15:48:21.502Z",
+  "category": "scholarship",
+  "title": "Türk Eğitim Vakfı (TEV) Üniversite Eğitim Bursu Duyurusu",
+  "listing": {
+    "url": "https://sks.ankara.edu.tr/2026/09/14/turk-egitim-vakfi-tev-universite-egitim-bursu-duyurusu/",
+    "title": "Türk Eğitim Vakfı (TEV) Üniversite Eğitim Bursu Duyurusu – Sağlık Kültür ve Spor Daire Başkanlığı",
+    "retrievedAt": "2026-11-27T15:48:20.307Z",
+    "publishedAt": "2026-09-14T14:03:26.000Z",
+    "truncated": false
+  },
+  "method": "page_scan",
+  "model": null,
+  "results": [
+    {
+      "field": "organization",
+      "listing": {
+        "value": "Türk Eğitim Vakfı",
+        "evidence": {
+          "source": {
+            "url": "https://sks.ankara.edu.tr/2026/09/14/turk-egitim-vakfi-tev-universite-egitim-bursu-duyurusu/",
+            "title": "Türk Eğitim Vakfı (TEV) Üniversite Eğitim Bursu Duyurusu – Sağlık Kültür ve Spor Daire Başkanlığı",
+            "retrievedAt": "2026-11-27T15:48:20.307Z",
+            "publishedAt": "2026-09-14T14:03:26.000Z",
+            "truncated": false
+          },
+          "quote": "Türk Eğitim Vakfı",
+          "start": 0,
+          "end": 17
+        }
+      },
+      "official": [
+        {
+          "value": "Türk Eğitim Vakfı",
+          "evidence": {
+            "source": {
+              "url": "https://www.tev.org.tr/burs/tr/39/Universite-Egitim-Bursu",
+              "title": "TEV - Burslar - Yurt İçi Burslar",
+              "retrievedAt": "2026-11-27T15:48:21.478Z",
+              "publishedAt": null,
+              "truncated": false
+            },
+            "quote": "Türk Eğitim Vakfı",
+            "start": 17,
+            "end": 34
+          }
+        }
+      ],
+      "status": "match",
+      "note": "Bilgi düzenleyicinin sayfasındaki alıntıyla eşleşiyor."
+    },
+    {
+      "field": "deadline",
+      "listing": {
+        "value": "8 Ekim 2026",
+        "evidence": {
+          "source": {
+            "url": "https://sks.ankara.edu.tr/2026/09/14/turk-egitim-vakfi-tev-universite-egitim-bursu-duyurusu/",
+            "title": "Türk Eğitim Vakfı (TEV) Üniversite Eğitim Bursu Duyurusu – Sağlık Kültür ve Spor Daire Başkanlığı",
+            "retrievedAt": "2026-11-27T15:48:20.307Z",
+            "publishedAt": "2026-09-14T14:03:26.000Z",
+            "truncated": false
+          },
+          "quote": "Başvuru Tarihleri: 14 Eylül - 8 Ekim 2026 Başvuru ve Detaylı Bilgi: www.tev.org.tr/obigenc",
+          "start": 236,
+          "end": 326
+        }
+      },
+      "official": [
+        {
+          "value": "8 Ekim 2026",
+          "evidence": {
+            "source": {
+              "url": "https://www.tev.org.tr/burs/tr/39/Universite-Egitim-Bursu",
+              "title": "TEV - Burslar - Yurt İçi Burslar",
+              "retrievedAt": "2026-11-27T15:48:21.478Z",
+              "publishedAt": null,
+              "truncated": false
+            },
+            "quote": "Başvuru Tarihi: 14 Eylül – 8 Ekim 2026",
+            "start": 633,
+            "end": 671
+          }
+        }
+      ],
+      "status": "match",
+      "note": "Bilgi düzenleyicinin sayfasındaki alıntıyla eşleşiyor."
+    },
+    {
+      "field": "compensation",
+      "listing": {
+        "value": "Bursun Kapsamı: 2026-2027 akademik yılında aylık burs tutarı 8.000 TL olarak belirlenmiştir. Burslar, Ekim ve Haziran ayları boyunca 9 ay süreyle verilmekte olup ilk ödeme Aralık ayında toplu olarak yapılacaktır.",
+        "evidence": {
+          "source": {
+            "url": "https://sks.ankara.edu.tr/2026/09/14/turk-egitim-vakfi-tev-universite-egitim-bursu-duyurusu/",
+            "title": "Türk Eğitim Vakfı (TEV) Üniversite Eğitim Bursu Duyurusu – Sağlık Kültür ve Spor Daire Başkanlığı",
+            "retrievedAt": "2026-11-27T15:48:20.307Z",
+            "publishedAt": "2026-09-14T14:03:26.000Z",
+            "truncated": false
+          },
+          "quote": "Bursun Kapsamı: 2026-2027 akademik yılında aylık burs tutarı 8.000 TL olarak belirlenmiştir. Burslar, Ekim ve Haziran ayları boyunca 9 ay süreyle verilmekte olup ilk ödeme Aralık ayında toplu olarak yapılacaktır.",
+          "start": 665,
+          "end": 877
+        }
+      },
+      "official": [
+        {
+          "value": "Burs Miktarı: 8.000 TL / ay",
+          "evidence": {
+            "source": {
+              "url": "https://www.tev.org.tr/burs/tr/39/Universite-Egitim-Bursu",
+              "title": "TEV - Burslar - Yurt İçi Burslar",
+              "retrievedAt": "2026-11-27T15:48:21.478Z",
+              "publishedAt": null,
+              "truncated": false
+            },
+            "quote": "Burs Miktarı: 8.000 TL / ay",
+            "start": 673,
+            "end": 700
+          }
+        }
+      ],
+      "status": "match",
+      "note": "Bilgi düzenleyicinin sayfasındaki alıntıyla eşleşiyor."
+    },
+    {
+      "field": "applicationFee",
+      "listing": null,
+      "official": [],
+      "status": "insufficient",
+      "note": "Bu alan için açık bir ilan alıntısı çıkarılamadı."
+    },
+    {
+      "field": "eligibility",
+      "listing": {
+        "value": "T.C. vatandaşı olmak,",
+        "evidence": {
+          "source": {
+            "url": "https://sks.ankara.edu.tr/2026/09/14/turk-egitim-vakfi-tev-universite-egitim-bursu-duyurusu/",
+            "title": "Türk Eğitim Vakfı (TEV) Üniversite Eğitim Bursu Duyurusu – Sağlık Kültür ve Spor Daire Başkanlığı",
+            "retrievedAt": "2026-11-27T15:48:20.307Z",
+            "publishedAt": "2026-09-14T14:03:26.000Z",
+            "truncated": false
+          },
+          "quote": "T.C. vatandaşı olmak,",
+          "start": 1072,
+          "end": 1093
+        }
+      },
+      "official": [],
+      "status": "insufficient",
+      "note": "Alan ilanda bulundu. Düzenleyici sayfasında aynı döneme ait karşılaştırılabilir kanıt bulunamadı."
+    },
+    {
+      "field": "application",
+      "listing": {
+        "value": "Başvuru Şekli ve Yeri: Başvurular, TEV’in Google Play ve App Store’dan ücretsiz olarak indirilebilen “Obigenç” isimli mobil uygulaması üzerinden çevrim içi olarak",
+        "evidence": {
+          "source": {
+            "url": "https://sks.ankara.edu.tr/2026/09/14/turk-egitim-vakfi-tev-universite-egitim-bursu-duyurusu/",
+            "title": "Türk Eğitim Vakfı (TEV) Üniversite Eğitim Bursu Duyurusu – Sağlık Kültür ve Spor Daire Başkanlığı",
+            "retrievedAt": "2026-11-27T15:48:20.307Z",
+            "publishedAt": "2026-09-14T14:03:26.000Z",
+            "truncated": false
+          },
+          "quote": "Başvuru Şekli ve Yeri: Başvurular, TEV’in Google Play ve App Store’dan ücretsiz olarak indirilebilen “Obigenç” isimli mobil uygulaması üzerinden çevrim içi olarak",
+          "start": 1572,
+          "end": 1734
+        }
+      },
+      "official": [],
+      "status": "insufficient",
+      "note": "Alan ilanda bulundu. Düzenleyici sayfasında aynı döneme ait karşılaştırılabilir kanıt bulunamadı."
+    }
+  ],
+  "details": [
+    {
+      "label": "Sayfadaki açıklama",
+      "evidence": {
+        "source": {
+          "url": "https://sks.ankara.edu.tr/2026/09/14/turk-egitim-vakfi-tev-universite-egitim-bursu-duyurusu/",
+          "title": "Türk Eğitim Vakfı (TEV) Üniversite Eğitim Bursu Duyurusu – Sağlık Kültür ve Spor Daire Başkanlığı",
+          "retrievedAt": "2026-11-27T15:48:20.307Z",
+          "publishedAt": "2026-09-14T14:03:26.000Z",
+          "truncated": false
+        },
+        "quote": "Türk Eğitim Vakfı (TEV) tarafından, 2026-2027 akademik yılında yükseköğrenim gören öğrencilere yönelik eğitim bursu verileceğine ilişkin duyuru Daire Başkanlığımıza iletilmiştir.\nBaşvuru Tarihleri: 14 Eylül - 8 Ekim 2026 Başvuru ve Detaylı Bilgi: www.tev.org.tr/obigenc\nBursun",
+        "start": 57,
+        "end": 333
+      }
+    }
+  ],
+  "warnings": [],
+  "officialSources": [
+    {
+      "page": {
+        "url": "https://www.tev.org.tr/burs/tr/39/Universite-Egitim-Bursu",
+        "title": "TEV - Burslar - Yurt İçi Burslar",
+        "retrievedAt": "2026-11-27T15:48:21.478Z",
+        "publishedAt": null,
+        "truncated": false
+      },
+      "publisher": "Türk Eğitim Vakfı",
+      "opportunityEvidence": {
+        "source": {
+          "url": "https://www.tev.org.tr/burs/tr/39/Universite-Egitim-Bursu",
+          "title": "TEV - Burslar - Yurt İçi Burslar",
+          "retrievedAt": "2026-11-27T15:48:21.478Z",
+          "publishedAt": null,
+          "truncated": false
+        },
+        "quote": "Üniversite (Eğitim) Bursu",
+        "start": 292,
+        "end": 317
+      },
+      "reason": "Sayfa düzenleyicinin kayıtlı HTTPS alan adında ve program başlığıyla eşleşiyor."
+    }
+  ],
+  "image": {
+    "url": "https://sks.ankara.edu.tr/wp-content/uploads/sites/279/2021/01/Duyuru.png",
+    "alt": "Türk Eğitim Vakfı (TEV) Üniversite Eğitim Bursu Duyurusu",
+    "source": {
+      "url": "https://sks.ankara.edu.tr/2026/09/14/turk-egitim-vakfi-tev-universite-egitim-bursu-duyurusu/",
+      "title": "Türk Eğitim Vakfı (TEV) Üniversite Eğitim Bursu Duyurusu – Sağlık Kültür ve Spor Daire Başkanlığı",
+      "retrievedAt": "2026-11-27T15:48:20.307Z",
+      "publishedAt": "2026-09-14T14:03:26.000Z",
+      "truncated": false
+    },
+    "fromListing": true
+  },
+  "sourceNote": "Anahtarsız tarama. Düzenleyicinin alan adında ilgili program bulundu. Dönem ve her alanın kanıtı ayrı kontrol edildi."
+}
