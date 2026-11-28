@@ -174,4 +174,7 @@ The Dev3pack Global Hackathon ran 27–29 November 2026. The research and MVP pl
 
 ## Team
 
-_Add team member names and roles here before submission._
+| Member | Role |
+| --- | --- |
+| Zulfia Nazar Gul | Product and research (problem, user and MVP research report), Turkish UI and design (search, report screen, profile and settings), demo and pitch |
+| Sarah Nazar Gul Saleem Gul | Verification pipeline (safe page fetching, field extraction, official-source comparison), Solana program and Devnet integration, Supabase accounts and data |
