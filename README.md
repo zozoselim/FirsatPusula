@@ -93,6 +93,7 @@ To be transparent about what is not computed live:
 - **Known-phishing example** (`lib/historical-risk.ts`): one documented phishing domain from a public Cloudflare incident report is recognized by name.
 - **Evaluation** (`scripts/evaluate.cjs`): 20 synthetic field cases, not real-world accuracy. Live samples are too few for an accuracy rate.
 - Pages that need JavaScript, a login or a PDF are not read; the report says so and links to the source.
+- Some organizer sites do not answer requests from cloud data centers. On the live demo (Vercel, Frankfurt) `liftup.tai.com.tr` times out, while it works from a local machine; the app shows the reason and the source link instead of a result.
 
 ## Tech stack
 
